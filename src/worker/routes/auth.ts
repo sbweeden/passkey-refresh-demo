@@ -6,6 +6,7 @@ import {
 } from '@simplewebauthn/server';
 import { type AppEnv, now, rp } from '../lib/env';
 import { consumeCeremony, getCeremony, startCeremony } from '../lib/ceremony';
+import { providerNameFor } from '../lib/aaguid';
 import { needsRefresh } from '../lib/refresh-policy';
 import { mintSession } from '../lib/session';
 import { type PasskeyRow, getPasskey, parseTransports, verifyAssertion } from '../lib/webauthn';
@@ -104,7 +105,11 @@ auth.post('/verify', async (c) => {
       userId: passkey.user_id,
       payload: { userId: passkey.user_id, oldCredentialId: passkey.id, transports: parseTransports(passkey) },
     });
-    return c.json({ next: 'refresh' });
+    return c.json({
+      next: 'refresh',
+      // Lets the refresh screen tell the user what to expect on the next prompt.
+      refresh: { transports: parseTransports(passkey), providerName: await providerNameFor(c.env, passkey.aaguid) },
+    });
   }
 
   await mintSession(c, passkey.user_id);

@@ -12,7 +12,8 @@ import { ApiError, alwaysRefreshEs256, api, noTestAfterCreate } from './api';
 import { passkeyIcon, refreshIcon, refreshOffIcon } from './icons';
 import { startAuthentication, startRegistration } from './webauthn';
 
-type Next = { next: 'account' | 'signin' | 'refresh'; email?: string };
+type RefreshInfo = { transports: string[]; providerName: string | null };
+type Next = { next: 'account' | 'signin' | 'refresh'; email?: string; refresh?: RefreshInfo };
 type SignInMode = 'default' | 'created' | 'refreshed';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -33,6 +34,7 @@ const startOver = $<HTMLButtonElement>('start-over');
 const createNotice = $('create-notice');
 const createButton = $<HTMLButtonElement>('create-button');
 const refreshNotice = $('refresh-notice');
+const refreshInstruction = $('refresh-instruction');
 const refreshStart = $<HTMLButtonElement>('refresh-start');
 const toggle = $<HTMLButtonElement>('always-refresh-toggle');
 
@@ -118,9 +120,27 @@ function showSignIn(mode: SignInMode, email?: string) {
   else void startConditionalSignIn();
 }
 
-function showRefresh() {
+/** Tell the user what to expect on the next screen, based on how the passkey they just used is stored. */
+function setRefreshInstruction(info?: RefreshInfo) {
+  const t = info?.transports ?? [];
+  const name = info?.providerName;
+  const portable = t.includes('usb') || t.includes('nfc');
+  let html = '';
+  if (t.includes('internal')) {
+    html = `Save your passkey in <strong></strong> when prompted on the next screen.`;
+  } else if (portable) {
+    html = `Connect your <strong></strong> and select <strong>Security Key</strong> on the next screen.`;
+  }
+  refreshInstruction.hidden = !html;
+  refreshInstruction.innerHTML = html;
+  const slot = refreshInstruction.querySelector('strong');
+  if (slot) slot.textContent = name ?? (t.includes('internal') ? 'your passkey provider' : 'security key');
+}
+
+function showRefresh(info?: RefreshInfo) {
   WebAuthnAbortService.cancelCeremony();
   hideNotice(refreshNotice);
+  setRefreshInstruction(info);
   showView('refresh');
   document.title = 'Time for a quick passkey refresh · Juniper & Co.';
   refreshStart.focus();
@@ -130,10 +150,10 @@ function showRefresh() {
 
 async function finishSignIn(response: AuthenticationResponseJSON, postCreate = false) {
   try {
-    const { next } = await api<Next>('/api/auth/verify', {
+    const { next, refresh } = await api<Next>('/api/auth/verify', {
       body: { response, postCreate, forceRefresh: alwaysRefreshEs256.get() },
     });
-    if (next === 'refresh') return showRefresh();
+    if (next === 'refresh') return showRefresh(refresh);
     location.assign('/account');
   } catch (err) {
     if (err instanceof ApiError && err.body.unknownCredential) {

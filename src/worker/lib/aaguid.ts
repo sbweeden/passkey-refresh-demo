@@ -85,3 +85,10 @@ export async function resolveAaguid(env: Env, rawAaguid: string): Promise<string
   }
   return customAaguid(aaguid) ? aaguid : ZERO_AAGUID;
 }
+
+/** Display name for a stored AAGUID (community list, then custom list), or null if unknown. */
+export async function providerNameFor(env: Env, aaguid: string): Promise<string | null> {
+  if (aaguid === ZERO_AAGUID) return null;
+  const row = await env.DB.prepare('SELECT name FROM aaguids WHERE aaguid = ?').bind(aaguid).first<{ name: string }>();
+  return row?.name ?? customAaguid(aaguid)?.name ?? null;
+}
