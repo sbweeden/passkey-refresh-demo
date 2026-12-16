@@ -16,7 +16,8 @@ export const refresh = new Hono<AppEnv>();
 
 /**
  * Creation options that overwrite the legacy credential: same user handle, PQC + ES384 algorithms,
- * no excludeCredentials, and hints derived from the transports of the passkey just used.
+ * no excludeCredentials, and hints derived from the transports of the passkey just used (plus a
+ * cross-platform attachment when those hints target a security key).
  */
 refresh.post('/options', async (c) => {
   const ceremony = await getCeremony<RefreshPayload>(c, 'refresh');
@@ -28,6 +29,9 @@ refresh.post('/options', async (c) => {
   if (!user) return c.json({ error: 'Account not found.' }, 404);
 
   const { rpID, rpName } = rp(c.env);
+  const hints = transportsToHints(ceremony.payload.transports);
+  // When targeting a security key, also require a cross-platform authenticator for clients that ignore hints.
+  const targetsSecurityKey = hints.includes('security-key') && !hints.includes('client-device');
   const options = await generateRegistrationOptions({
     rpName,
     rpID,
@@ -37,9 +41,12 @@ refresh.post('/options', async (c) => {
     attestationType: 'direct',
     supportedAlgorithmIDs: REFRESH_ALGS,
     excludeCredentials: [],
-    authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
+    authenticatorSelection: {
+      residentKey: 'required',
+      userVerification: 'preferred',
+      ...(targetsSecurityKey && { authenticatorAttachment: 'cross-platform' }),
+    },
   });
-  const hints = transportsToHints(ceremony.payload.transports);
   if (hints.length) options.hints = hints;
 
   await setCeremonyChallenge(c, ceremony.id, options.challenge);
