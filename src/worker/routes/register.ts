@@ -39,7 +39,7 @@ register.post('/options', async (c) => {
     userDisplayName: name,
     attestationType: 'direct',
     supportedAlgorithmIDs: LEGACY_ALGS,
-    authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
+    authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
   });
 
   await startCeremony<RegisterPayload>(c, 'register', {
@@ -65,7 +65,7 @@ register.post('/verify', async (c) => {
       expectedChallenge: ceremony.challenge,
       expectedOrigin: origins,
       expectedRPID: rpID,
-      requireUserVerification: false,
+      requireUserVerification: true,
       supportedAlgorithmIDs: LEGACY_ALGS,
     });
   } catch (err) {

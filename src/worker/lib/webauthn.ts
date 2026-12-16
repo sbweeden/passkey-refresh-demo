@@ -101,7 +101,7 @@ export async function verifyAssertion(
     expectedOrigin: origins,
     expectedRPID: rpID,
     credential,
-    requireUserVerification: false,
+    requireUserVerification: true,
   });
 }
 

@@ -43,7 +43,7 @@ refresh.post('/options', async (c) => {
     excludeCredentials: [],
     authenticatorSelection: {
       residentKey: 'required',
-      userVerification: 'preferred',
+      userVerification: 'required',
       ...(targetsSecurityKey && { authenticatorAttachment: 'cross-platform' }),
     },
   });
@@ -67,7 +67,7 @@ refresh.post('/verify', async (c) => {
       expectedChallenge: ceremony.challenge,
       expectedOrigin: origins,
       expectedRPID: rpID,
-      requireUserVerification: false,
+      requireUserVerification: true,
       supportedAlgorithmIDs: REFRESH_ALGS,
     });
   } catch (err) {

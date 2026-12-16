@@ -42,7 +42,7 @@ auth.post('/options', async (c) => {
   const options = await generateAuthenticationOptions({
     rpID: rp(c.env).rpID,
     allowCredentials,
-    userVerification: 'preferred',
+    userVerification: 'required',
     timeout: 5 * 60_000,
   });
   await startCeremony(c, 'auth', { challenge: options.challenge });

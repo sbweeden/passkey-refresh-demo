@@ -81,7 +81,7 @@ account.post('/test/options', async (c) => {
 
   const options = await generateAuthenticationOptions({
     rpID: rp(c.env).rpID,
-    userVerification: 'preferred',
+    userVerification: 'required',
     allowCredentials: [{ id: passkey.id, transports: parseTransports(passkey) as never }],
   });
   await startCeremony(c, 'test', { challenge: options.challenge, userId, payload: { credentialId } });
